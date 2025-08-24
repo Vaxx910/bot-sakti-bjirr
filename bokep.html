@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Telegram Terpadu</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .tab-button.active {
+            color: #fff;
+            background-color: #374151;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <!-- Container Utama -->
+    <div class="bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-xl">
+        <!-- Tab Navigation -->
+        <div class="flex border-b border-gray-700 mb-6">
+            <button class="tab-button active w-1/3 py-2 px-4 text-center font-semibold rounded-t-lg focus:outline-none transition-colors duration-200" data-tab="send">Kirim Pesan</button>
+            <button class="tab-button w-1/3 py-2 px-4 text-center font-semibold rounded-t-lg focus:outline-none transition-colors duration-200" data-tab="chats">Daftar Obrolan</button>
+            <button class="tab-button w-1/3 py-2 px-4 text-center font-semibold rounded-t-lg focus:outline-none transition-colors duration-200" data-tab="purchase">Pesan Pembelian</button>
+        </div>
+
+        <!-- Tab Content: Kirim Pesan -->
+        <div id="send" class="tab-content active">
+            <div class="text-center mb-6">
+                <h1 class="text-4xl font-extrabold text-blue-400 mb-2">Kirim ke Telegram</h1>
+                <p class="text-gray-400">Kirim pesan, gambar, atau video melalui bot Anda.</p>
+            </div>
+            <form id="telegramForm" class="space-y-4">
+                <div>
+                    <input
+                        type="password"
+                        id="botTokenInput"
+                        placeholder="Masukkan token bot Anda dari BotFather"
+                        class="w-full px-4 py-3 rounded-xl bg-gray-700 text-gray-200 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-500"
+                        required
+                    >
+                </div>
+                <div>
+                    <input
+                        type="text"
+                        id="chatId"
+                        placeholder="Masukkan Chat ID tujuan"
+                        class="w-full px-4 py-3 rounded-xl bg-gray-700 text-gray-200 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-500"
+                        required
+                    >
+                </div>
+                <div>
+                    <textarea
+                        id="messageText"
+                        placeholder="Tulis pesan Anda..."
+                        rows="4"
+                        class="w-full px-4 py-3 rounded-xl bg-gray-700 text-gray-200 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y placeholder-gray-500"
+                    ></textarea>
+                </div>
+                <div>
+                    <label for="fileInput" class="block text-gray-300 font-semibold mb-2">Unggah Gambar atau Video (Opsional)</label>
+                    <input
+                        type="file"
+                        id="fileInput"
+                        accept="image/*,video/*"
+                        class="w-full text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700"
+                    >
+                </div>
+
+<button
+                    type="submit"
+                    id="sendButton"
+                    class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:bg-blue-700 transition duration-300"
+                >
+                    Kirim
+                </button>
+                <div id="statusMessage" class="mt-4 text-center font-medium"></div>
+            </form>
+        </div>
+
+        <!-- Tab Content: Daftar Obrolan -->
+        <div id="chats" class="tab-content">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl font-extrabold text-blue-400 mb-2">Daftar Obrolan</h2>
+                <p class="text-gray-400">Klik untuk melihat pembaruan pesan terbaru dari bot Anda.</p>
+            </div>
+            <button
+                id="refreshButton"
+                class="w-full bg-purple-600 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:bg-purple-700 transition duration-300 mb-4"
+            >
+                Muat Ulang Daftar Obrolan
+            </button>
+            <div id="chatList" class="space-y-4">
+                <!-- Daftar obrolan akan dimuat di sini oleh JavaScript -->
+            </div>
+            <div id="chatStatus" class="mt-4 text-center font-medium"></div>
+        </div>
+
+        <!-- Tab Content: Pesan Pembelian -->
+        <div id="purchase" class="tab-content">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl font-extrabold text-blue-400 mb-2">Buat Pesan Pembelian</h2>
+                <p class="text-gray-400">Isi formulir untuk membuat pesan yang siap dikirim.</p>
+            </div>
+            <form id="purchaseForm" class="space-y-4">
+                <div>
+                    <label for="buyerName" class="block text-gray-400 mb-1">Nama Pembeli</label>
+                    <input type="text" id="buyerName" placeholder="Masukkan nama pembeli" required
+                           class="w-full px-4 py-3 rounded-xl bg-gray-700 text-gray-200 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-500">
+                </div>
+
+                <div>
+                    <label for="item" class="block text-gray-400 mb-1">Barang yang Dibeli</label>
+                    <select id="item" required
+                            class="w-full px-4 py-3 rounded-xl bg-gray-700 text-gray-200 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="" disabled selected>Pilih panel bot</option>
+                        <option value="1GB">Panel Bot Whatsapp 1GB</option>
+                        <option value="2GB">Panel Bot Whatsapp 2GB</option>
+                        <option value="3GB">Panel Bot Whatsapp 3GB</option>
+                        <option value="4GB">Panel Bot Whatsapp 4GB</option>
+                        <option value="5GB">Panel Bot Whatsapp 5GB</option>
+                        <option value="6GB">Panel Bot Whatsapp 6GB</option>
+                        <option value="7GB">Panel Bot Whatsapp 7GB</option>
+                        <option value="8GB">Panel Bot Whatsapp 8GB</option>
+                        <option value="9GB">Panel Bot Whatsapp 9GB</option>
+                        <option value="10GB">Panel Bot Whatsapp 10GB</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="price" class="block text-gray-400 mb-1">Harga (Rp)</label>
+                    <input type="number" id="price" min="1500" max="12000" placeholder="Harga akan otomatis terisi" readonly
+                           class="w-full px-4 py-3 rounded-xl bg-gray-600 text-gray-400 cursor-not-allowed">
+                </div>
+
+                <div>
+                    <label for="adminPrice" class="block text-gray-400 mb-1">Harga Admin (Rp)</label>
+                    <input type="text" id="adminPrice" value="1.250" readonly
+                           class="w-full px-4 py-3 rounded-xl bg-gray-600 text-gray-400 cursor-not-allowed">
+                </div>
+
+<div>
+                    <label for="paymentMethod" class="block text-gray-400 mb-1">Bayar Menggunakan</label>
+                    <input type="text" id="paymentMethod" placeholder="Contoh: Bank, E-Wallet" required
+                           class="w-full px-4 py-3 rounded-xl bg-gray-700 text-gray-200 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-500">
+                </div>
+
+                <div>
+                    <label for="purchaseDate" class="block text-gray-400 mb-1">Tanggal Pembelian</label>
+                    <input type="text" id="purchaseDate" readonly
+                           class="w-full px-4 py-3 rounded-xl bg-gray-600 text-gray-400 cursor-not-allowed">
+                </div>
+
+                <button type="button" id="generateButton"
+                        class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:bg-blue-700 transition duration-300">
+                    Buat Pesan
+                </button>
+            </form>
+
+            <div class="mt-8">
+                <h2 class="text-xl font-bold text-gray-200 mb-3">Pesan Anda</h2>
+                <textarea id="outputMessage" rows="6" readonly
+                          class="w-full p-4 rounded-xl bg-gray-700 text-gray-200 border border-gray-600 focus:outline-none resize-none"></textarea>
+                
+                <button id="copyButton" class="w-full mt-4 bg-green-600 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:bg-green-700 transition duration-300 hidden">
+                    Salin Pesan
+                </button>
+            </div>
+            
+            <div id="purchaseStatusMessage" class="mt-4 text-center font-medium"></div>
+        </div>
+    </div>
+
+    <script>
+        // * PENTING: GANTI DENGAN TOKEN BOT ANDA *
+        const BOT_TOKEN = "7515679364:AAGbb3tjC8G2_s7RJiT9eDh5p2_HZxAexHg";
+
+        // Global DOM Elements
+        const botTokenInput = document.getElementById('botTokenInput');
+        const chatIdInput = document.getElementById('chatId');
+        
+        // Tab Functionality
+        const tabs = document.querySelectorAll('.tab-button');
+        const contents = document.querySelectorAll('.tab-content');
+        
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Remove active class from all tabs and contents
+                tabs.forEach(item => item.classList.remove('active'));
+                contents.forEach(item => item.classList.remove('active'));
+
+                // Add active class to clicked tab and its content
+                tab.classList.add('active');
+                const targetTab = tab.getAttribute('data-tab');
+                document.getElementById(targetTab).classList.add('active');
+            });
+        });
+
+        // --- Tab Kirim Pesan ---
+        const telegramForm = document.getElementById('telegramForm');
+        const messageTextInput = document.getElementById('messageText');
+        const fileInput = document.getElementById('fileInput');
+        const sendButton = document.getElementById('sendButton');
+        const statusMessage = document.getElementById('statusMessage');
+
+        if (BOT_TOKEN !== "7515679364:AAGbb3tjC8G2_s7RJiT9eDh5p2_HZxAexHg") {
+            botTokenInput.value = BOT_TOKEN;
+        }
+
+        telegramForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const botToken = botTokenInput.value;
+            const chatId = chatIdInput.value;
+            const messageText = messageTextInput.value;
+            const file = fileInput.files[0];
+
+            if (!botToken || botToken === "7515679364:AAGbb3tjC8G2_s7RJiT9eDh5p2_HZxAexHg") {
+                displayStatus("Mohon masukkan token bot Anda.", "text-red-500", statusMessage);
+                return;
+
+}
+            if (!chatId) {
+                displayStatus("Mohon masukkan Chat ID.", "text-red-500", statusMessage);
+                return;
+            }
+            if (!messageText && !file) {
+                displayStatus("Mohon tulis pesan atau unggah file.", "text-red-500", statusMessage);
+                return;
+            }
+
+            displayStatus("Mengirim pesan...", "text-blue-400", statusMessage);
+            sendButton.disabled = true;
+
+            try {
+                if (file) {
+                    await sendMedia(botToken, chatId, file, messageText);
+                } else {
+                    await sendMessage(botToken, chatId, messageText);
+                }
+                
+                messageTextInput.value = '';
+                fileInput.value = '';
+                displayStatus("Pesan berhasil dikirim! ✅", "text-green-400", statusMessage);
+            } catch (error) {
+                console.error('Error:', error);
+                displayStatus("Gagal mengirim pesan. Cek token bot dan Chat ID. ❌", "text-red-500", statusMessage);
+            } finally {
+                sendButton.disabled = false;
+            }
+        });
+
+        async function sendMessage(botToken, chatId, text) {
+            const url = https://api.telegram.org/bot${botToken}/sendMessage;
+            const payload = { chat_id: chatId, text: text };
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(API Error: ${response.status} - ${errorData.description});
+            }
+        }
+
+        async function sendMedia(botToken, chatId, file, caption) {
+            const url = https://api.telegram.org/bot${botToken}/${file.type.startsWith('image/') ? 'sendPhoto' : 'sendVideo'};
+            const formData = new FormData();
+            formData.append('chat_id', chatId);
+            formData.append(file.type.startsWith('image/') ? 'photo' : 'video', file);
+            if (caption) {
+                formData.append('caption', caption);
+            }
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData,
+            });
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(API Error: ${response.status} - ${errorData.description});
+            }
+        }
+
+        // --- Tab Daftar Obrolan ---
+        const refreshButton = document.getElementById('refreshButton');
+        const chatList = document.getElementById('chatList');
+        const chatStatus = document.getElementById('chatStatus');
+
+        refreshButton.addEventListener('click', async () => {
+            const botToken = botTokenInput.value;
+            if (!botToken || botToken === "7515679364:AAGbb3tjC8G2_s7RJiT9eDh5p2_HZxAexHg") {
+                displayStatus("Masukkan token bot terlebih dahulu.", "text-red-500", chatStatus);
+                return;
+            }
+            displayStatus("Memuat daftar obrolan...", "text-blue-400", chatStatus);
+            refreshButton.disabled = true;
+            chatList.innerHTML = '';
+
+            try {
+                const updates = await fetchUpdates(botToken);
+                renderChatList(updates);
+                displayStatus("Daftar obrolan berhasil dimuat.", "text-green-400", chatStatus);
+            } catch (error) {
+                console.error('Error:', error);
+                displayStatus("Gagal memuat obrolan. Cek token bot Anda. ❌", "text-red-500", chatStatus);
+            } finally {
+                refreshButton.disabled = false;
+            }
+        });
+
+async function fetchUpdates(botToken) {
+            const url = https://api.telegram.org/bot${botToken}/getUpdates;
+            const response = await fetch(url);
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(API Error: ${response.status} - ${errorData.description});
+            }
+            const data = await response.json();
+            return data.result;
+        }
+
+        function renderChatList(updates) {
+            if (updates.length === 0) {
+                chatList.innerHTML = <p class="text-center text-gray-500">Tidak ada obrolan terbaru.</p>;
+                return;
+            }
+
+            const uniqueChats = {};
+            updates.forEach(update => {
+                const message = update.message;
+                if (message) {
+                    const chatId = message.chat.id;
+                    if (!uniqueChats[chatId]) {
+                        uniqueChats[chatId] = {
+                            id: chatId,
+                            name: message.chat.first_name  message.chat.title  'Unknown',
+                            type: message.chat.type,
+                            lastMessage: message.text || (message.photo ? '📷 Foto' : (message.video ? '📹 Video' : '...'))
+                        };
+                    }
+                }
+            });
+
+            const chatIds = Object.keys(uniqueChats);
+            chatList.innerHTML = '';
+            
+            chatIds.forEach(id => {
+                const chat = uniqueChats[id];
+                const chatElement = document.createElement('div');
+                chatElement.className = "bg-gray-700 p-4 rounded-xl border border-gray-600 cursor-pointer hover:bg-gray-600 transition-colors duration-200";
+                chatElement.innerHTML = 
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold text-gray-200">${chat.name}</span>
+                        <span class="text-sm text-gray-500 capitalize">${chat.type}</span>
+                    </div>
+                    <div class="text-sm text-gray-400 mb-2 truncate">${chat.lastMessage}</div>
+                    <div class="text-xs text-blue-400 font-mono">ID: ${chat.id}</div>
+                ;
+                chatElement.addEventListener('click', () => {
+                    chatIdInput.value = chat.id;
+                    document.querySelector('.tab-button[data-tab="send"]').click();
+                    displayStatus(Chat ID ${chat.id} disalin ke input., "text-green-400", statusMessage);
+                });
+                chatList.appendChild(chatElement);
+            });
+        }
+
+        // --- Tab Pesan Pembelian ---
+        const purchaseForm = document.getElementById('purchaseForm');
+        const itemSelect = document.getElementById('item');
+        const priceInput = document.getElementById('price');
+        const adminPriceInput = document.getElementById('adminPrice');
+        const dateInput = document.getElementById('purchaseDate');
+        const generateButton = document.getElementById('generateButton');
+        const copyButton = document.getElementById('copyButton');
+        const outputMessage = document.getElementById('outputMessage');
+        const purchaseStatusMessage = document.getElementById('purchaseStatusMessage');
+
+        // Peta harga untuk opsi panel
+        const itemPrices = {
+            "1GB": 1500,
+            "2GB": 2500,
+            "3GB": 3500,
+            "4GB": 4500,
+            "5GB": 5500,
+            "6GB": 6500,
+            "7GB": 7500,
+            "8GB": 8500,
+            "9GB": 9500,
+            "10GB": 12000,
+        };
+
+        // Event listener untuk memperbarui harga saat pilihan item berubah
+        itemSelect.addEventListener('change', () => {
+            const selectedItem = itemSelect.value;
+            if (itemPrices[selectedItem]) {
+                priceInput.value = itemPrices[selectedItem];
+            } else {
+                priceInput.value = '';
+            }
+        });
+
+function formatDate(date) {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            return date.toLocaleDateString('id-ID', options);
+        }
+
+        dateInput.value = formatDate(new Date());
+
+        generateButton.addEventListener('click', () => {
+            const buyerName = document.getElementById('buyerName').value;
+            const selectedItem = itemSelect.options[itemSelect.selectedIndex].text;
+            const price = priceInput.value;
+            const adminPrice = adminPriceInput.value;
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            const purchaseDate = dateInput.value;
+
+            if (!buyerName  !selectedItem  !price || !paymentMethod) {
+                displayStatus("Mohon isi semua kolom yang diperlukan.", "text-red-400", purchaseStatusMessage);
+                return;
+            }
+
+            const message = 
+🤝 Halo, saya ingin memesan barang berikut:
+
+Nama pembeli: ${buyerName}
+Barang yang dibeli: ${selectedItem}
+Harga: Rp ${parseInt(price).toLocaleString('id-ID')}
+Harga Admin: Rp ${adminPrice}
+Bayar menggunakan: ${paymentMethod}
+Tanggal pembelian: ${purchaseDate}
+
+Terima kasih. 🙏
+            ;
+
+            outputMessage.value = message.trim();
+            copyButton.classList.remove('hidden');
+            displayStatus("Pesan berhasil dibuat! Silakan salin.", "text-green-400", purchaseStatusMessage);
+        });
+
+        copyButton.addEventListener('click', () => {
+            outputMessage.select();
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    displayStatus("Pesan berhasil disalin! ✅", "text-green-400", purchaseStatusMessage);
+                } else {
+                    displayStatus("Gagal menyalin pesan. Silakan salin manual.", "text-red-400", purchaseStatusMessage);
+                }
+            } catch (err) {
+                console.error('Gagal menyalin teks: ', err);
+                displayStatus("Gagal menyalin pesan. Silakan salin manual.", "text-red-400", purchaseStatusMessage);
+            }
+        });
+
+        // --- Global Helper Function ---
+        function displayStatus(message, colorClass, element) {
+            element.textContent = message;
+            element.className = mt-4 text-center font-medium ${colorClass};
+        }
+    </script>
+</body>
+</html>
